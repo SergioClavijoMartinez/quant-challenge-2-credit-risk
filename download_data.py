@@ -1,5 +1,6 @@
 # Downloads the series from FRED (Federal Reserve of St. Louis) and builds the quarterly table
 # The notebook does not need it, the table is already in data/
+# Run it in your computer, FRED does not answer to some servers
 
 import io
 import time
@@ -8,8 +9,8 @@ import urllib.request
 import pandas as pd
 
 SERIES = {
-    'mortgages': 'DRSFRMACBS',
     'cards': 'DRCCLACBS',
+    'mortgages': 'DRSFRMACBS',
     'business': 'DRBLACBS',
     'unemployment': 'LRUN64TTUSQ156S',
     'house_price_index': 'USSTHPI',
@@ -35,6 +36,7 @@ if __name__ == '__main__':
     table['unemployment'] = table['unemployment'].round(2)
     table['house_prices'] = (table['house_price_index'].pct_change(4, fill_method=None) * 100).round(2)
     table = table[START:END]
+    table = table[['cards', 'mortgages', 'business', 'unemployment', 'house_price_index', 'house_prices', 'lending_standards']]
     table.index.name = 'quarter'
     table.to_csv('data/us_delinquency_macro.csv')
     print(table.tail(3))
