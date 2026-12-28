@@ -32,11 +32,25 @@ def test_the_past_is_fixed_and_the_future_is_not(nb):
 def test_the_forecast_does_not_change_if_the_later_data_changes(nb):
     df, fake = nb['df'], nb['df'].copy()
     fake.loc['2021-10-01':, 'unemployment'] = 99
+    fake.loc['2020-10-01':, ['mortgages', 'house_price_index']] = 99      # what we want to predict, too
     results = []
     for d in (df, fake):
         train, test = nb['remove_covid'](d[:'2020-07-01'], d['2020-10-01':'2021-07-01'])
         results.append(nb['pred_arimax'](train, test, 'mortgages', ['unemp_fixed']))
     assert np.allclose(results[0], results[1])
+    x = ['unemployment', 'house_prices']
+    old = [nb['pred_ols'](d[:'2020-07-01'], d['2020-10-01':'2021-07-01'], 'mortgages', x) for d in (df, fake)]
+    assert np.allclose(old[0], old[1])
+
+
+def test_the_models_have_finished(nb):
+    known, n = nb['known'], nb['N']
+    for k in range(32, -1, -4):
+        end = len(known) - n - k
+        train, _ = nb['remove_covid'](known.iloc[:end], known.iloc[end:end + n])
+        for y in ['mortgages', 'business', 'cards']:
+            for x in [['unemp_fixed'], []]:
+                assert nb['fit_arimax'](train, y, x).mle_retvals['converged']
 
 
 def test_error_in_percentage(nb):
